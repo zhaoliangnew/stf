@@ -2,7 +2,6 @@
 * Copyright © 2024 contains code contributed by Orange SA, authors: Denis Barbaron - Licensed under the Apache license 2.0
 **/
 
-import {createRequire} from 'module'
 import util from 'util'
 
 import syrup from '@devicefarmer/stf-syrup'
@@ -23,8 +22,8 @@ import type {
 import adbSyrup from '../support/adb.js'
 import sdkSyrup from '../support/sdk.js'
 
-var require = createRequire(import.meta.url)
-var stfServicePkg = require('@devicefarmer/stfservice-prebuilt/package.json')
+// 乐牛：用我们改过的服务应用（不自动弹红屏、带占用提示条），见 leniu/stfservice
+var stfServicePkg = {version: '2.6.0-leniu.1'}
 
 export default syrup.serial()
   .dependency(adbSyrup)
@@ -38,8 +37,7 @@ export default syrup.serial()
       requiredVersion: stfServicePkg.version
     , pkg: 'jp.co.cyberagent.stf'
     , main: 'jp.co.cyberagent.stf.Agent'
-    , apk: pathutil.module(
-        '@devicefarmer/stfservice-prebuilt/prebuilt/noarch/STFService.apk')
+    , apk: pathutil.root('leniu/stfservice/STFService.apk')
     , wire: (protobuf.build(builder) as unknown as StfServiceProtoRoot).jp.co.cyberagent.stf.proto
     , builder: builder
     , startIntent: {

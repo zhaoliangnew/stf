@@ -4,7 +4,8 @@ import supportedLanguages from '../../../common/lang/langs.json'
 import {catalogs} from './i18n-catalogs'
 
 export const languages = supportedLanguages as Record<string, string>
-export const defaultLanguage = 'en'
+// 乐牛：平台默认中文，不跟浏览器语言走；个人可在设置里改
+export const defaultLanguage = 'zh_CN'
 export const languageSettingKey = 'selectedLanguage'
 
 // Codes users may have saved before the catalogs were renamed
@@ -50,11 +51,11 @@ export function detectLanguage(): string {
   return defaultLanguage
 }
 
-export const useLanguage = create<{language: string}>(() => ({language: detectLanguage()}))
+export const useLanguage = create<{language: string}>(() => ({language: defaultLanguage}))
 
-// A missing or unknown code falls back to the browser language
+// A missing or unknown code falls back to the default language
 export function setLanguage(language?: string | null): void {
-  useLanguage.setState({language: normalizeLanguage(language) || detectLanguage()})
+  useLanguage.setState({language: normalizeLanguage(language) || defaultLanguage})
   document.documentElement.lang = useLanguage.getState().language.replace('_', '-')
 }
 

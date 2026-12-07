@@ -3,6 +3,7 @@
 **/
 
 import dbapi from '../../../db/api.js'
+import * as leniuauth from '../../../util/leniuauth.js'
 import _ from 'lodash'
 import apiutil from '../../../util/apiutil.js'
 import lockutil from '../../../util/lockutil.js'
@@ -82,6 +83,8 @@ function removeUser(email: string, req: ApiRequest, res: Response) {
 
   function deleteUserInDatabase(channel: string) {
     return dbapi.removeUserAccessTokens(email).then(function() {
+      return leniuauth.deletePassword(email)
+    }).then(function() {
       return dbapi.deleteUser(email).then(function() {
         req.options.pushdev.send([
           channel
@@ -361,19 +364,52 @@ function getUsers(req: ApiRequest, res: Response) {
   })
 }
 
+// 乐牛：管理员给用户设、重置登录密码
+function setUserPassword(req: ApiRequest<{password?: unknown}>, res: Response) {
+  const email = req.swagger.params.email.value
+  // 留空就用部署时配置的默认初始密码（环境变量 LENIU_DEFAULT_PASSWORD），代码里不写具体值
+  const password = req.body?.password || process.env.LENIU_DEFAULT_PASSWORD || ''
+  if (!leniuauth.isValidPassword(password)) {
+    apiutil.respond(res, 400, req.body?.password ?
+      `Bad Request (password needs at least ${leniuauth.MIN_PASSWORD_LENGTH} characters)` :
+      'Bad Request (no password given and LENIU_DEFAULT_PASSWORD is not configured)')
+    return
+  }
+  dbapi.loadUser(email).then(function(user) {
+    if (!user) {
+      apiutil.respond(res, 404, 'Not Found (user)')
+      return
+    }
+    // 管理员设的密码，本人第一次登录要先改
+    return leniuauth.setPassword(email, password, true).then(function() {
+      apiutil.respond(res, 200, 'Updated (password)')
+    })
+  })
+  .catch(function(err) {
+    apiutil.internalError(res, 'Failed to set password: ', err.stack)
+  })
+}
+
 function createUser(req: ApiRequest, res: Response) {
   const email = req.swagger.params.email.value
-  const name = req.swagger.params.name.value
+  const name = String(req.swagger.params.name.value || '').trim()
 
-  dbapi.createUser(email, name, req.user.ip).then(function(stats) {
-    if (!stats.inserted) {
-      apiutil.respond(res, 403, 'Forbidden (user already exists)')
+  // 乐牛：登录只用中文姓名，所以姓名不能重名（同名的请加区分，如「王丽（测试）」）
+  leniuauth.findEmailsByName(name).then(function(existing) {
+    if (existing.length) {
+      apiutil.respond(res, 403, 'Forbidden (name already exists)')
+      return
     }
-    else {
-      apiutil.respond(res, 201, 'Created (user)', {
-        user: apiutil.publishUser(stats.changes[0]!.new_val)
-      })
-    }
+    return dbapi.createUser(email, name, req.user.ip).then(function(stats) {
+      if (!stats.inserted) {
+        apiutil.respond(res, 403, 'Forbidden (user already exists)')
+      }
+      else {
+        apiutil.respond(res, 201, 'Created (user)', {
+          user: apiutil.publishUser(stats.changes[0]!.new_val)
+        })
+      }
+    })
   })
   .catch(function(err) {
     apiutil.internalError(res, 'Failed to create user: ', err.stack)
@@ -486,6 +522,7 @@ export {
   , getUserByEmail
   , getUserInfo
   , createUser
+  , setUserPassword
   , deleteUser
   , deleteUsers
   , createUserAccessToken

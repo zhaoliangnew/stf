@@ -24,7 +24,12 @@ export const usersApi = {
   , updateDefaultUserGroupsQuotas: (number: number, duration: number, repetitions: number) =>
     api.put(`/api/v1/users/groupsQuotas?number=${number}&duration=${duration}&repetitions=${repetitions}`)
   , createUser: (name: string, email: string) =>
-    api.post(`/api/v1/users/${email}?name=${name}`)
+    api.post(`/api/v1/users/${email}?name=${encodeURIComponent(name)}`)
+  // 乐牛：管理员设、重置登录密码；自己改密码
+  , setPassword: (email: string, password: string) =>
+    api.put(`/api/v1/users/${email}/password`, {password})
+  , changeMyPassword: (oldPassword: string, newPassword: string) =>
+    api.put('/api/v1/user/password', {oldPassword, newPassword})
 }
 
 export const userSettingsEvents = [

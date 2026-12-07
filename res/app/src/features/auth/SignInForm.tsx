@@ -14,7 +14,7 @@ import {
   , Title
   , Tooltip
 } from '@mantine/core'
-import {IconAlertCircle, IconLock, IconMail, IconUser} from '@tabler/icons-react'
+import {IconAlertCircle, IconLock, IconUser} from '@tabler/icons-react'
 import {api, ApiError} from '@/core/api'
 import {useContactEmail} from '@/core/contact'
 import {useTranslation} from '@/core/i18n'
@@ -23,9 +23,7 @@ import classes from './SignInForm.module.css'
 
 type Mode = 'mock' | 'ldap'
 
-type SignInError = 'invalid' | 'incorrect' | 'server' | null
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+type SignInError = 'invalid' | 'incorrect' | 'locked' | 'duplicate' | 'weak' | 'mismatch' | 'server' | null
 
 export function SignInForm({mode}: {mode: Mode}) {
   const {t} = useTranslation()
@@ -36,31 +34,39 @@ export function SignInForm({mode}: {mode: Mode}) {
   const [submitting, setSubmitting] = useState(false)
   const contactEmail = useContactEmail()
 
+  // 乐牛：mock 模式改成平台自己的账号密码登录（见 lib/units/auth/mock.ts）
+  const [lockedMinutes, setLockedMinutes] = useState(0)
   const usernameError = touched.username && !username ?
     t(mode === 'mock' ? 'Please enter your name' : 'Please enter your LDAP username') :
     null
 
-  let secretError: string | null = null
-  if (touched.secret) {
-    if (!secret) {
-      secretError = t(mode === 'mock' ? 'Please enter your email' : 'Please enter your password')
-    }
-    else if (mode === 'mock' && !emailPattern.test(secret)) {
-      secretError = t('Please enter a valid email')
-    }
-  }
+  const secretError = touched.secret && !secret ? t('Please enter your password') : null
+
+  // 乐牛：管理员设的初始密码，第一次登录要先改成自己的
+  const [mustChange, setMustChange] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [minLength, setMinLength] = useState(6)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     setTouched({username: true, secret: true})
-    if (!username || !secret || (mode === 'mock' && !emailPattern.test(secret))) {
+    if (!username || !secret) {
       setError('invalid')
       return
     }
+    if (mustChange) {
+      if (newPassword.length < minLength || newPassword === secret) {
+        setError('weak')
+        return
+      }
+      if (newPassword !== confirmPassword) {
+        setError('mismatch')
+        return
+      }
+    }
     setSubmitting(true)
-    const body = mode === 'mock' ?
-      {name: username, email: secret} :
-      {username, password: secret}
+    const body = mustChange ? {username, password: secret, newPassword} : {username, password: secret}
     try {
       const response = await api.post<{redirect: string}>(`/auth/api/v1/${mode}`, body)
       setError(null)
@@ -74,6 +80,21 @@ export function SignInForm({mode}: {mode: Mode}) {
       else if (code === 'InvalidCredentialsError') {
         setError('incorrect')
       }
+      else if (code === 'MustChangePasswordError') {
+        setMinLength(Number((caught as ApiError).data?.minLength) || 6)
+        setMustChange(true)
+        setError(null)
+      }
+      else if (code === 'WeakNewPasswordError') {
+        setError('weak')
+      }
+      else if (code === 'DuplicateNameError') {
+        setError('duplicate')
+      }
+      else if (code === 'LockedError') {
+        setLockedMinutes(Number((caught as ApiError).data?.minutes) || 10)
+        setError('locked')
+      }
       else {
         setError('server')
       }
@@ -83,7 +104,13 @@ export function SignInForm({mode}: {mode: Mode}) {
 
   const errorText = {
     invalid: t('Check errors below')
-    , incorrect: t('Incorrect login details')
+    , incorrect: t('Incorrect name or password')
+    , locked: t('Too many wrong passwords. Try again in {{minutes}} minutes.'
+      , {minutes: lockedMinutes})
+    , duplicate: t('More than one person has this name. Ask the administrator.')
+    , weak: t('New password needs at least {{count}} characters and must differ from the old one'
+      , {count: minLength})
+    , mismatch: t('The two new passwords do not match')
     , server: t('Server error. Check log output.')
   }
 
@@ -94,7 +121,9 @@ export function SignInForm({mode}: {mode: Mode}) {
           <StfLogo size={88} alt='DeviceFarmer' />
           <Title order={2}>{t('Smartphone Test Farm')}</Title>
           <Text c='dimmed' size='sm'>
-            {mode === 'ldap' ? t('Sign in with your LDAP account') : t('Sign in to continue')}
+            {mode === 'ldap' ?
+              t('Sign in with your LDAP account') :
+              t('Sign in with the account your administrator gave you')}
           </Text>
         </Stack>
         <form name='signin' noValidate onSubmit={submit}>
@@ -107,53 +136,64 @@ export function SignInForm({mode}: {mode: Mode}) {
             )}
             <TextInput
               name='username'
-              label={mode === 'mock' ? t('Name') : t('LDAP Username')}
-              placeholder={mode === 'mock' ? t('Name') : t('LDAP Username')}
+              label={mode === 'mock' ? t('Real name') : t('LDAP Username')}
+              placeholder={mode === 'mock' ? t('Real name placeholder') : t('LDAP Username')}
               leftSection={<IconUser size={16} />}
               value={username}
               onChange={(event) => setUsername(event.currentTarget.value)}
               onBlur={() => setTouched((state) => ({...state, username: true}))}
               error={usernameError}
-              autoComplete='section-login username'
+              autoComplete='off'
               autoCapitalize='off'
               autoCorrect='off'
               spellCheck={false}
               required
               size='md'
             />
-            {mode === 'mock' ?
-              <TextInput
-                name='email'
-                type='email'
-                label={t('E-mail')}
-                placeholder={t('E-mail')}
-                leftSection={<IconMail size={16} />}
-                value={secret}
-                onChange={(event) => setSecret(event.currentTarget.value)}
-                onBlur={() => setTouched((state) => ({...state, secret: true}))}
-                error={secretError}
-                autoComplete='section-login email'
-                autoCapitalize='off'
-                autoCorrect='off'
-                spellCheck={false}
-                required
-                size='md'
-              /> :
-              <PasswordInput
-                name='password'
-                label={t('Password')}
-                placeholder={t('Password')}
-                leftSection={<IconLock size={16} />}
-                value={secret}
-                onChange={(event) => setSecret(event.currentTarget.value)}
-                onBlur={() => setTouched((state) => ({...state, secret: true}))}
-                error={secretError}
-                autoComplete='section-login current-password'
-                required
-                size='md'
-              />}
+            <PasswordInput
+              name='password'
+              label={t('Password')}
+              placeholder={t('Password')}
+              leftSection={<IconLock size={16} />}
+              value={secret}
+              onChange={(event) => setSecret(event.currentTarget.value)}
+              onBlur={() => setTouched((state) => ({...state, secret: true}))}
+              error={secretError}
+              autoComplete='section-login current-password'
+              required
+              size='md'
+            />
+            {mustChange && (
+              <>
+                <Alert color='orange' variant='light' icon={<IconAlertCircle size={18} />}>
+                  {t('First sign-in: change the initial password before continuing')}
+                </Alert>
+                <PasswordInput
+                  name='newPassword'
+                  label={t('New password')}
+                  placeholder={t('At least {{count}} characters', {count: minLength})}
+                  leftSection={<IconLock size={16} />}
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.currentTarget.value)}
+                  autoComplete='new-password'
+                  required
+                  size='md'
+                  data-autofocus
+                />
+                <PasswordInput
+                  name='confirmPassword'
+                  label={t('Confirm new password')}
+                  leftSection={<IconLock size={16} />}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.currentTarget.value)}
+                  autoComplete='new-password'
+                  required
+                  size='md'
+                />
+              </>
+            )}
             <Button type='submit' size='md' variant='filled' fullWidth loading={submitting}>
-              {t('Log In')}
+              {mustChange ? t('Change password and log in') : t('Log In')}
             </Button>
           </Stack>
         </form>

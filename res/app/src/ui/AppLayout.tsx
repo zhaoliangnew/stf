@@ -19,6 +19,7 @@ import {notifications} from '@mantine/notifications'
 import {
   IconDeviceMobile
   , IconHelpCircle
+  , IconCpu
   , IconLayoutGrid
   , IconLogout
   , IconMail
@@ -39,6 +40,7 @@ import {closeSocketDisconnected, openAddAdbKey, openSocketDisconnected, openVers
 import {notifyFailure} from './notify'
 import {queryClient} from './Providers'
 import {StfLogo} from './StfLogo'
+import {appTitle} from './page-title'
 import {animateContentFade} from './use-content-fade'
 import classes from './AppLayout.module.css'
 
@@ -258,6 +260,7 @@ export function AppLayout() {
     } : null
     , {to: '/devices', icon: <IconSitemap size={18} />, label: t('Devices'), accessKey: '1'}
     , {to: '/groups', icon: <IconLayoutGrid size={18} />, label: t('Groups')}
+    , {to: '/hardware', icon: <IconCpu size={18} />, label: t('Hardware Products')}
     , {to: '/settings', icon: <IconSettings size={18} />, label: t('Settings')}
   ].filter(Boolean) as Array<{to: string, icon: React.ReactNode, label: string, accessKey?: string}>
 
@@ -285,7 +288,7 @@ export function AppLayout() {
             <Burger opened={opened} onClick={toggle} hiddenFrom='sm' size='sm' />
             <UnstyledButton onClick={() => navigate('/devices')} className={classes.logo}>
               <StfLogo size={28} alt='' />
-              <Text component='span' fw={700} size='lg' truncate>DeviceFarmer</Text>
+              <Text component='span' fw={700} size='lg' truncate>{appTitle}</Text>
             </UnstyledButton>
             <Group gap={4} visibleFrom='sm' wrap='nowrap'>
               {links.map((link) => <NavItem key={link.to} {...link} />)}

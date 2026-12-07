@@ -20,12 +20,12 @@ describe('i18n', () => {
     expect(translate('Devices')).toBe('Devices')
   })
 
-  it('falls back to the browser language for a missing or unknown code', () => {
+  it('falls back to Chinese for a missing or unknown code, ignoring the browser language', () => {
     const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr-FR'])
     setLanguage('xx')
-    expect(useLanguage.getState().language).toBe('fr')
+    expect(useLanguage.getState().language).toBe('zh_CN')
     setLanguage(undefined)
-    expect(useLanguage.getState().language).toBe('fr')
+    expect(useLanguage.getState().language).toBe('zh_CN')
     languages.mockRestore()
     setLanguage('en')
   })

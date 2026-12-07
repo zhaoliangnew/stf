@@ -27,6 +27,9 @@ import minitouchSyrup from '../../resources/minitouch.js'
 import flagsSyrup from '../util/flags.js'
 import displaySyrup, {type AndroidDisplayRegistry} from '../util/display.js'
 
+// 乐牛：默认用服务应用的触控代理；设 LENIU_TOUCH_AGENT=0 换回官方的 minitouch
+const LENIU_TOUCH_AGENT = process.env.LENIU_TOUCH_AGENT !== '0'
+
 type Adb = ReturnType<typeof import('../../../../util/adbutil.js').default>
 type Router = ReturnType<typeof import('../../../../wire/router.js').default>
 
@@ -307,6 +310,14 @@ export default syrup.serial()
       }
 
       _startService() {
+        if (LENIU_TOUCH_AGENT) {
+          // 乐牛：用 STF 服务应用自带的触控代理（系统输入接口注入），不用直接写触摸屏的 minitouch，
+          // 这样占用期间独占实体触摸屏（leniu-touchlock）时，网页远程操作照样能用。
+          // 这里只开一个占位的 shell，代理由服务应用的 agent 进程提供
+          log.info('Launching touch service (STFService touch agent)')
+          return adb.shell(options.serial, 'echo leniu touch agent; exec cat')
+            .timeout(10000)
+        }
         log.info('Launching touch service')
         return minitouch.run()
           .timeout(10000)
@@ -332,7 +343,8 @@ export default syrup.serial()
 
       _connectService() {
         function tryConnect(times: number, delay: number): Promise<Duplex> {
-          return adb.openLocal(options.serial, 'localabstract:minitouch')
+          return adb.openLocal(options.serial,
+            LENIU_TOUCH_AGENT ? 'localabstract:minitouchagent' : 'localabstract:minitouch')
             .timeout(10000)
             .then(function(out) {
               return out
@@ -516,9 +528,10 @@ export default syrup.serial()
             })
         }
 
+        // 触控代理的开头信息里没有进程号这一行
         return Promise.resolve(readVersion())
           .then(readLimits)
-          .then(readPid)
+          .then(LENIU_TOUCH_AGENT ? () => undefined : readPid)
           .return(banner)
           .timeout(2000)
       }

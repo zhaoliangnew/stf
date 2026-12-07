@@ -45,6 +45,7 @@ import {searchFilter} from '@/ui/paging'
 import {toggled} from '@/ui/selection'
 import type {SettingsUser} from '../groups/types'
 import {useLiveCollection, type LiveCollectionSource} from '../use-live-collection'
+import {ResetPasswordButton} from './ResetPasswordButton'
 import {CreateUserForm} from './CreateUserForm'
 import {QuotasForm, type QuotaValues} from './QuotasForm'
 import classes from './UsersSettings.module.css'
@@ -342,6 +343,7 @@ export default function UsersSettings() {
                           >
                             {t('Groups Quotas')}
                           </Button>
+                          <ResetPasswordButton email={user.email} name={user.name} />
                           <ActionIcon
                             variant='subtle'
                             color='red'

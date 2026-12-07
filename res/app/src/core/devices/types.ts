@@ -73,7 +73,28 @@ export interface DeviceNetwork {
   manual?: boolean
 }
 
+// 乐牛助手（leniu/agent）写进设备记录的信息
+export interface LeniuDeviceInfo {
+  sn?: string
+  deviceKey?: string
+  ip?: string
+  ips?: string[]
+  product?: string
+  hardware?: string
+  hardwareSource?: 'auto' | 'manual'
+  packageName?: string
+  appVersion?: string
+  boardVendor?: string
+  boardModel?: string
+  lastTouchAt?: number | null
+  mirroring?: boolean
+  ownerEmail?: string | null
+  ownerSince?: number | null
+  presence?: {inUse?: boolean, reason?: string, since?: number | null, checkedAt?: number}
+}
+
 export interface Device {
+  leniu?: LeniuDeviceInfo
   ios?: IosDeviceStatus | null
   serial: string
   present: boolean

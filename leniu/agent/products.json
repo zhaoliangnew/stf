@@ -1,0 +1,18 @@
+{
+  "_说明": "包名 → 硬件名称的猜测。设备第一次接入时按装的乐牛 App 猜它是什么硬件；平台上有人标过就以人标的为准，不再猜。猜不准的（如 app_bind 一个包对应几种硬件）不写，留给人标。ignore 里的包不参与猜测",
+  "products": {
+    "net.xnzn.app_cheng": "出入库秤",
+    "net.xnzn.app_kitchen_gateway": "网关",
+    "net.xnzn.app.diningcab": "取餐柜",
+    "net.xnzn.app.app_fresh_cabinet": "生鲜柜",
+    "net.xnzn.app.selfdevice": "自助机",
+    "net.xnzn.app_retention_sample_weight": "留样秤"
+  },
+  "ignore": [
+    "net.xnzn.app_iot_service",
+    "net.xnzn.app_remote_assist",
+    "net.xnzn.lib_reader",
+    "net.xnzn.app_test",
+    "net.xnzn.camera_test"
+  ]
+}

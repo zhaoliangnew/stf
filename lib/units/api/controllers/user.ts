@@ -10,6 +10,7 @@ import Promise from 'bluebird'
 import * as uuid from 'uuid'
 import adbutil from '../../../util/adbutil.js'
 import dbapi from '../../../db/api.js'
+import * as leniuauth from '../../../util/leniuauth.js'
 import logger from '../../../util/logger.js'
 import datautil from '../../../util/datautil.js'
 import deviceutil from '../../../util/deviceutil.js'
@@ -164,6 +165,31 @@ function authorizeAutomationLease(
   return false
 }
 
+// 乐牛：自己改登录密码，要先输对当前密码
+function changeUserPassword(
+  req: ApiRequest<{oldPassword?: unknown, newPassword?: unknown}>
+, res: Response
+) {
+  const {oldPassword, newPassword} = req.body || {}
+  if (!leniuauth.isValidPassword(newPassword)) {
+    apiutil.respond(res, 400,
+      `Bad Request (new password needs at least ${leniuauth.MIN_PASSWORD_LENGTH} characters)`)
+    return
+  }
+  leniuauth.checkPassword(req.user.email, String(oldPassword || '')).then(function(ok) {
+    if (!ok) {
+      apiutil.respond(res, 400, 'Bad Request (wrong current password)')
+      return
+    }
+    return leniuauth.setPassword(req.user.email, newPassword, false).then(function() {
+      apiutil.respond(res, 200, 'Updated (password)')
+    })
+  })
+  .catch(function(err) {
+    apiutil.internalError(res, 'Failed to change password: ', err.stack)
+  })
+}
+
 function addUserDevice(req: ApiRequest<AddUserDeviceBody>, res: Response) {
   var serial = req.hasOwnProperty('body') ? req.body.serial : req.swagger.params.serial.value
   const requestedTimeout = (req.hasOwnProperty('body') ? req.body.timeout :
@@ -235,6 +261,17 @@ function addUserDevice(req: ApiRequest<AddUserDeviceBody>, res: Response) {
           res.status(403).json({
             success: false
           , description: 'Device is being used or not available'
+          })
+          return
+        }
+        // 乐牛：现场有人在用（碰过屏幕、在投屏）的设备，自动化占用一律拒绝；人手动占用不拦
+        type LeniuPresence = {inUse?: boolean, reason?: string}
+        const presence = (device as {leniu?: {presence?: LeniuPresence}}).leniu?.presence
+        if (usage === 'automation' && presence?.inUse) {
+          cleanup()
+          res.status(403).json({
+            success: false
+          , description: `Device is in use on site: ${presence.reason || ''}`
           })
           return
         }
@@ -879,4 +916,5 @@ export {
 , createAccessToken
 , deleteAccessToken
 , deleteAccessTokens
+, changeUserPassword
 }

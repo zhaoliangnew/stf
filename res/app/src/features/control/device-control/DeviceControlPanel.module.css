@@ -26,11 +26,21 @@
   border-bottom: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
 }
 
+/* 乐牛：工具栏下面第二行，显示硬件产品、主板、SN、KEY、IP，放不下就换行 */
+.infoRow {
+  flex: 0 0 auto;
+  padding: 4px 12px 6px;
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  border-bottom: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+}
+
 .deviceName {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  /* 乐牛：设备名称完整显示，不被工具栏挤成省略号 */
+  flex: 0 0 auto;
+  min-width: max-content;
   padding: 4px 8px 4px 4px;
   border-radius: var(--mantine-radius-md);
   color: light-dark(var(--mantine-color-gray-8), var(--mantine-color-dark-0));

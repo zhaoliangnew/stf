@@ -29,11 +29,15 @@ function Stat({icon, color, value, label, labelClassName}: {
 
 export function DeviceStats({devices, adminMode}: {devices: Device[], adminMode: boolean}) {
   const {t} = useTranslation()
-  const counter = useMemo(() => devices.reduce((total, device) => ({
-    usable: total.usable + (device.usable ? 1 : 0)
-    , busy: total.busy + (device.owner || isClaimedForOther(device) ? 1 : 0)
-    , using: total.using + (device.using ? 1 : 0)
-  }), {usable: 0, busy: 0, using: 0}), [devices])
+  // 乐牛：现场有人在用（投屏、刚碰过屏幕）的设备也算被占用，不算可用
+  const counter = useMemo(() => devices.reduce((total, device) => {
+    const onSite = !device.owner && Boolean(device.leniu?.presence?.inUse)
+    return {
+      usable: total.usable + (device.usable && !onSite ? 1 : 0)
+      , busy: total.busy + (device.owner || isClaimedForOther(device) || onSite ? 1 : 0)
+      , using: total.using + (device.using ? 1 : 0)
+    }
+  }, {usable: 0, busy: 0, using: 0}), [devices])
 
   return (
     <Group gap='lg' wrap='wrap' className={`device-stats ${classes.stats}`}>

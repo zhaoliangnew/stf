@@ -61,7 +61,7 @@ msgstr "身份验证凭证"
 
 #: res/app/src/features/control/panes/automation/StoreAccountCard.tsx:167
 msgid "Account"
-msgstr "帐户"
+msgstr "账号"
 
 #: res/app/src/features/control/panes/dashboard/install/ActivityLauncher.tsx:108
 msgid "Action"
@@ -102,7 +102,7 @@ msgstr "ADB Keys"
 #: res/app/src/features/settings/groups/GroupUsers.tsx:139
 #: res/app/src/features/settings/groups/GroupUsers.tsx:160
 msgid "Add"
-msgstr "添加"
+msgstr "新增"
 
 #: res/app/src/features/settings/keys/AdbKeysCard.tsx:155
 #: res/app/src/features/settings/keys/AdbKeysCard.tsx:160
@@ -324,7 +324,7 @@ msgstr "充电中"
 
 #: res/app/src/features/auth/SignInForm.tsx:85
 msgid "Check errors below"
-msgstr "检查下列错误"
+msgstr "请检查下面标红的内容"
 
 #: res/app/src/features/control/panes/dashboard/install/InstallCard.tsx:241
 msgid "Check installation status"
@@ -465,7 +465,7 @@ msgstr "创建"
 #: res/app/src/features/settings/users/CreateUserForm.tsx:42
 #: res/app/src/features/settings/users/UsersSettings.tsx:192
 msgid "Create new user"
-msgstr "创建新用户"
+msgstr "新建账号"
 
 #: res/app/src/features/settings/general/AlertMessageSettings.tsx:25
 msgid "Critical"
@@ -666,7 +666,7 @@ msgstr "时长"
 #: res/app/src/features/auth/SignInForm.tsx:128
 #: res/app/src/features/auth/SignInForm.tsx:129
 msgid "E-mail"
-msgstr "电子邮件"
+msgstr "邮箱"
 
 #: res/app/src/features/group-list/GroupMembers.tsx:214
 #: res/app/src/features/settings/groups/GroupUsers.tsx:19
@@ -1074,7 +1074,7 @@ msgstr "键盘"
 
 #: res/app/src/features/settings/SettingsPage.tsx:37
 msgid "Keys"
-msgstr "Keys"
+msgstr "密钥"
 
 #: res/app/src/features/control/device-control/DeviceToolbar.tsx:93
 #: res/app/src/features/control/device-control/DeviceToolbar.tsx:97
@@ -1505,7 +1505,7 @@ msgstr "播放/暂停"
 
 #: res/app/src/features/auth/SignInForm.tsx:49
 msgid "Please enter a valid email"
-msgstr "请输入格式正确的 email"
+msgstr "请输入正确的邮箱"
 
 #: res/app/src/features/control/panes/automation/StoreAccountCard.tsx:124
 msgid "Please enter your Store password"
@@ -1959,7 +1959,7 @@ msgstr "大小"
 
 #: res/app/src/features/auth/SignInForm.tsx:95
 msgid "Smartphone Test Farm"
-msgstr "Smartphone Test Farm"
+msgstr "安卓设备调试平台"
 
 #: res/app/src/ui/AppLayout.tsx:109
 msgid "Socket connection was lost"
@@ -2704,3 +2704,174 @@ msgstr "停止自动化"
 #: res/app/src/features/control/ControlPage.tsx
 msgid "Stop this automation from its test runner."
 msgstr ""
+
+msgid "Please enter your name"
+msgstr "请输入姓名"
+
+msgid "Please enter your email"
+msgstr "请输入邮箱"
+
+msgid "Product"
+msgstr "产品"
+
+msgid "Device SN"
+msgstr "设备SN"
+
+msgid "Device Key"
+msgstr "设备KEY"
+
+msgid "Board"
+msgstr "主板"
+
+msgid "App Version"
+msgstr "App 版本"
+
+msgid "Purpose"
+msgstr "用途"
+
+msgid "Occupied For"
+msgstr "已占用"
+
+msgid "LAN IP"
+msgstr "局域网IP"
+
+msgid "Please enter your password"
+msgstr "请输入密码"
+
+msgid "Incorrect account or password"
+msgstr "账号或密码错误"
+
+msgid "Too many wrong passwords. Try again in {{minutes}} minutes."
+msgstr "密码错误次数太多，请 {{minutes}} 分钟后再试"
+
+msgid "Sign in with the account your administrator gave you"
+msgstr "用姓名和密码登录，账号由管理员开通"
+
+msgid "Lowercase letters, digits, dot, dash or underscore"
+msgstr "小写字母、数字、点、横线或下划线，如 zhaoliang"
+
+msgid "Real name"
+msgstr "姓名"
+
+msgid "Shown as the device user"
+msgstr "会显示在设备的使用人上"
+
+msgid "Initial password"
+msgstr "初始密码"
+
+msgid "At least {{count}} characters"
+msgstr "至少 {{count}} 位"
+
+msgid "Password reset for {{name}}"
+msgstr "已重置 {{name}} 的密码"
+
+msgid "Reset password"
+msgstr "重置密码"
+
+msgid "New password for {{name}}"
+msgstr "给 {{name}} 设新密码"
+
+msgid "Password changed"
+msgstr "密码已修改"
+
+msgid "Change password"
+msgstr "修改密码"
+
+msgid "Current password"
+msgstr "当前密码"
+
+msgid "New password"
+msgstr "新密码"
+
+msgid "More than one person has this name. Sign in with your account instead."
+msgstr "有重名，请用拼音账号登录"
+
+msgid "Name or account"
+msgstr "姓名或账号"
+
+msgid "Name or account placeholder"
+msgstr "如：赵亮 或 zhaoliang"
+
+msgid "Please enter your account"
+msgstr "请输入姓名或账号"
+
+msgid "Incorrect name or password"
+msgstr "姓名或密码错误"
+
+msgid "More than one person has this name. Ask the administrator."
+msgstr "有重名，请联系管理员修改姓名"
+
+msgid "New password needs at least {{count}} characters and must differ from the old one"
+msgstr "新密码至少 {{count}} 位，且不能和初始密码一样"
+
+msgid "The two new passwords do not match"
+msgstr "两次输入的新密码不一样"
+
+msgid "Real name placeholder"
+msgstr "如：赵亮"
+
+msgid "First sign-in: change the initial password before continuing"
+msgstr "第一次登录，请先把初始密码改成自己的"
+
+msgid "Confirm new password"
+msgstr "再输一次新密码"
+
+msgid "Change password and log in"
+msgstr "修改密码并登录"
+
+msgid "Created {{name}}"
+msgstr "已创建 {{name}}"
+
+msgid "Used to sign in; must be unique"
+msgstr "用来登录，不能重名"
+
+msgid "Changed by the user on first sign-in"
+msgstr "本人第一次登录时要改"
+
+msgid "Guessed from the installed app. Click the pencil to confirm or change."
+msgstr "按装的 App 猜的，点铅笔确认或修改"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Choose"
+msgstr "请选择"
+
+msgid "Guessed from the installed app. Choose to confirm."
+msgstr "按装的 App 猜的，请选择确认"
+
+msgid "Hardware Product"
+msgstr "硬件产品"
+
+msgid "Hardware Products"
+msgstr "硬件产品"
+
+msgid "+ Add hardware product"
+msgstr "＋ 新增硬件产品"
+
+msgid "New hardware product"
+msgstr "新的硬件产品名称"
+
+msgid "Rename"
+msgstr "改名"
+
+msgid "Renamed {{from}} to {{to}}"
+msgstr "已把 {{from}} 改成 {{to}}"
+
+msgid "Added {{name}}"
+msgstr "已新增 {{name}}"
+
+msgid "Devices are labeled with one of these. Renaming also updates the devices already labeled."
+msgstr "设备列表里的「硬件产品」只能从这里选。改名后，已经标了旧名字的设备会一起改过来。"
+
+msgid "Last Operated"
+msgstr "最近操作"
+
+msgid "Click to copy"
+msgstr "点击复制"
+
+msgid "Leave empty to use the default initial password"
+msgstr "留空则使用默认初始密码"
+
+msgid "Default initial password"
+msgstr "默认初始密码"

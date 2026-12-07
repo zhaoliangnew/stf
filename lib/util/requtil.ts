@@ -30,9 +30,10 @@ function ValidationError(
 util.inherits(ValidationError, Error)
 
 var validators = {
+  // 乐牛：账号密码登录
   mockLoginValidator: [
-    body('name', 'Invalid name').not().isEmpty()
-  , body('email', 'Invalid email').isEmail()
+    body('username', 'Invalid username').not().isEmpty()
+  , body('password', 'Invalid password').not().isEmpty()
   ]
 , ldapLoginValidator: [
     body('username', 'Invalid username').not().isEmpty()

@@ -3,11 +3,12 @@ import {notifications} from '@mantine/notifications'
 import {IconCalendarTime, IconDeviceFloppy, IconLanguage, IconMail, IconRestore} from '@tabler/icons-react'
 import {isAdmin} from '@/core/app-state'
 import {defaultDateFormat} from '@/core/date-format'
-import {detectLanguage, languageSettingKey, languages, useTranslation} from '@/core/i18n'
+import {defaultLanguage, languageSettingKey, languages, useTranslation} from '@/core/i18n'
 import {resetSettings, useSetting} from '@/core/settings'
 import {WidgetCard} from '@/ui/WidgetCard'
 import {SettingRow} from '../SettingRow'
 import {AlertMessageSettings} from './AlertMessageSettings'
+import {ChangePasswordSetting} from './ChangePasswordSetting'
 import {DebouncedTextInput} from './DebouncedTextInput'
 import classes from './GeneralSettings.module.css'
 
@@ -16,7 +17,7 @@ const defaultEmailAddressSeparator = ','
 
 function LanguageSetting() {
   const {language, t} = useTranslation()
-  const [, setLanguage] = useSetting<string>(languageSettingKey, detectLanguage())
+  const [, setLanguage] = useSetting<string>(languageSettingKey, defaultLanguage)
 
   return (
     <SettingRow icon={<IconLanguage size={20} />} label={t('Language')} className='stf-language'>
@@ -115,6 +116,7 @@ export default function GeneralSettings() {
         <LanguageSetting />
         <DateFormatSetting />
         <EmailAddressSeparatorSetting />
+        <ChangePasswordSetting />
       </WidgetCard>
       {isAdmin() && <AlertMessageSettings />}
       <LocalSettings />

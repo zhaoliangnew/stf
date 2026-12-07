@@ -1203,6 +1203,42 @@ paths:
             $ref: "#/definitions/UnexpectedErrorResponse"
       security:
         - accessTokenAuth: []
+  /users/{email}/password:
+    x-swagger-router-controller: users
+    put:
+      summary: Sets the password of a user
+      description: (Leniu) Sets or resets the login password of a user; administrators only
+      operationId: setUserPassword
+      tags:
+        - admin
+      parameters:
+        - name: email
+          in: path
+          description: User identifier (email)
+          required: true
+          type: string
+        - name: password
+          in: body
+          description: New password
+          required: true
+          schema:
+            $ref: "#/definitions/LeniuPasswordPayload"
+      responses:
+        "200":
+          description: Password updated
+          schema:
+            $ref: "#/definitions/LeniuPasswordResponse"
+        default:
+          description: >
+            Unexpected Error:
+              * 400: Bad Request => password too short
+              * 401: Unauthorized => bad credentials
+              * 404: Not Found => unknown user
+              * 500: Internal Server Error
+          schema:
+            $ref: "#/definitions/UnexpectedErrorResponse"
+      security:
+        - accessTokenAuth: []
   /users/{email}/accessTokens:
     x-swagger-router-controller: users
     post:
@@ -1352,6 +1388,36 @@ paths:
             Unexpected Error:
               * 401: Unauthorized => bad credentials
               * 404: Not Found => unknown user or token 
+              * 500: Internal Server Error
+          schema:
+            $ref: "#/definitions/UnexpectedErrorResponse"
+      security:
+        - accessTokenAuth: []
+  /user/password:
+    x-swagger-router-controller: user
+    put:
+      summary: Changes my password
+      description: (Leniu) Changes the login password of the current user
+      operationId: changeUserPassword
+      tags:
+        - user
+      parameters:
+        - name: password
+          in: body
+          description: Current and new password
+          required: true
+          schema:
+            $ref: "#/definitions/LeniuChangePasswordPayload"
+      responses:
+        "200":
+          description: Password updated
+          schema:
+            $ref: "#/definitions/LeniuPasswordResponse"
+        default:
+          description: >
+            Unexpected Error:
+              * 400: Bad Request => wrong current password or new password too short
+              * 401: Unauthorized => bad credentials
               * 500: Internal Server Error
           schema:
             $ref: "#/definitions/UnexpectedErrorResponse"
@@ -2061,6 +2127,122 @@ paths:
             $ref: "#/definitions/UnexpectedErrorResponse"
       security:
         - accessTokenAuth: []
+  /leniu/hardwareProducts:
+    x-swagger-router-controller: leniu
+    get:
+      summary: Lists hardware products
+      description: (Leniu) Hardware product names a device can be labeled with
+      operationId: getHardwareProducts
+      tags:
+        - devices
+      responses:
+        "200":
+          description: Hardware product names
+          schema:
+            $ref: "#/definitions/LeniuHardwareProductsResponse"
+        default:
+          description: >
+            Unexpected Error:
+              * 401: Unauthorized => bad credentials
+              * 500: Internal Server Error
+          schema:
+            $ref: "#/definitions/UnexpectedErrorResponse"
+      security:
+        - accessTokenAuth: []
+    post:
+      summary: Adds a hardware product
+      description: (Leniu) Adds a hardware product name; any signed-in user
+      operationId: addHardwareProduct
+      tags:
+        - devices
+      parameters:
+        - name: product
+          in: body
+          description: Hardware product name
+          required: true
+          schema:
+            $ref: "#/definitions/LeniuHardwareProductPayload"
+      responses:
+        "200":
+          description: Hardware product names
+          schema:
+            $ref: "#/definitions/LeniuHardwareProductsResponse"
+        default:
+          description: >
+            Unexpected Error:
+              * 400: Bad Request => empty or too long
+              * 401: Unauthorized => bad credentials
+              * 500: Internal Server Error
+          schema:
+            $ref: "#/definitions/UnexpectedErrorResponse"
+      security:
+        - accessTokenAuth: []
+    put:
+      summary: Renames a hardware product
+      description: (Leniu) Renames a hardware product; devices labeled with the old name follow; any signed-in user
+      operationId: renameHardwareProduct
+      tags:
+        - devices
+      parameters:
+        - name: rename
+          in: body
+          description: Old and new name
+          required: true
+          schema:
+            $ref: "#/definitions/LeniuHardwareProductRenamePayload"
+      responses:
+        "200":
+          description: Hardware product names
+          schema:
+            $ref: "#/definitions/LeniuHardwareProductsResponse"
+        default:
+          description: >
+            Unexpected Error:
+              * 400: Bad Request => empty or too long
+              * 401: Unauthorized => bad credentials
+              * 403: Forbidden => new name already exists
+              * 404: Not Found => old name not in the list
+              * 500: Internal Server Error
+          schema:
+            $ref: "#/definitions/UnexpectedErrorResponse"
+      security:
+        - accessTokenAuth: []
+  /devices/{serial}/hardware:
+    x-swagger-router-controller: devices
+    put:
+      summary: Sets the hardware name of a device
+      description: (Leniu) Sets what the device is, such as a scale or a dining cabinet; any signed-in user
+      operationId: putDeviceHardware
+      tags:
+        - devices
+      parameters:
+        - name: serial
+          in: path
+          description: Device identifier (serial)
+          required: true
+          type: string
+        - name: hardware
+          in: body
+          description: Hardware name
+          required: true
+          schema:
+            $ref: "#/definitions/LeniuHardwarePayload"
+      responses:
+        "200":
+          description: Hardware name updated
+          schema:
+            $ref: "#/definitions/LeniuPasswordResponse"
+        default:
+          description: >
+            Unexpected Error:
+              * 400: Bad Request => empty or too long
+              * 401: Unauthorized => bad credentials
+              * 404: Not Found => unknown device
+              * 500: Internal Server Error
+          schema:
+            $ref: "#/definitions/UnexpectedErrorResponse"
+      security:
+        - accessTokenAuth: []
   /devices/{serial}:
     x-swagger-router-controller: devices
     get:
@@ -2583,6 +2765,67 @@ definitions:
         type: string
       alertMessage:
         $ref: '#/definitions/AlertMessage'
+  LeniuHardwareProductPayload:
+    description: (Leniu) Hardware product name
+    required:
+      - name
+    properties:
+      name:
+        type: string
+  LeniuHardwareProductRenamePayload:
+    description: (Leniu) Old and new hardware product name
+    required:
+      - from
+      - to
+    properties:
+      from:
+        type: string
+      to:
+        type: string
+  LeniuHardwareProductsResponse:
+    required:
+      - success
+      - items
+    properties:
+      success:
+        type: boolean
+      description:
+        type: string
+      items:
+        type: array
+        items:
+          type: string
+  LeniuHardwarePayload:
+    description: (Leniu) Hardware name
+    required:
+      - hardware
+    properties:
+      hardware:
+        type: string
+  LeniuPasswordPayload:
+    description: (Leniu) New password; empty uses the default initial password configured on the server
+    properties:
+      password:
+        type: string
+  LeniuChangePasswordPayload:
+    description: (Leniu) Current and new password
+    required:
+      - oldPassword
+      - newPassword
+    properties:
+      oldPassword:
+        type: string
+      newPassword:
+        type: string
+  LeniuPasswordResponse:
+    required:
+      - success
+      - description
+    properties:
+      success:
+        type: boolean
+      description:
+        type: string
   AlertMessagePayload:
     description: Payload object for updating the alert message
     properties:

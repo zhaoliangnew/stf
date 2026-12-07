@@ -1,0 +1,4 @@
+/* 猜的硬件：选择框里显示灰色占位文字「出入库秤?」，提醒去确认 */
+.guessed input::placeholder {
+  font-style: italic;
+}

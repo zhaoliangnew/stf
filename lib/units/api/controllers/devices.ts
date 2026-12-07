@@ -6,6 +6,9 @@ import _ from 'lodash'
 import Promise from 'bluebird'
 
 import dbapi from '../../../db/api.js'
+import r from 'rethinkdb'
+import db from '../../../db/index.js'
+import {isHardwareProduct} from '../../../util/leniuhardware.js'
 import logger from '../../../util/logger.js'
 var log = logger.createLogger('api:controllers:devices')
 
@@ -563,8 +566,36 @@ function deleteDevice(req: ApiRequest<SerialsBody>, res: Response) {
   apiutil.redirectApiWrapper('serial', deleteDevices, req, res)
 }
 
+// 乐牛：标这台设备是什么硬件产品（出入库秤、取餐柜……），只能从名单里选。人标过以后，乐牛助手不再按装的 App 去猜
+function putDeviceHardware(req: ApiRequest<{hardware?: unknown}>, res: Response) {
+  const serial = req.swagger.params.serial.value
+  const hardware = String(req.body?.hardware ?? '').trim()
+  isHardwareProduct(hardware)
+    .then(function(known) {
+      if (!known) {
+        apiutil.respond(res, 400, 'Bad Request (unknown hardware product, add it first)')
+        return
+      }
+      return db.run(r.table('devices').get(serial).update({
+        leniu: {hardware, hardwareSource: 'manual', hardwareBy: req.user.name, hardwareAt: r.now()}
+      })).then(function(stats) {
+        const result = stats as {skipped?: number}
+        if (result.skipped) {
+          apiutil.respond(res, 404, 'Not Found (device)')
+        }
+        else {
+          apiutil.respond(res, 200, 'Updated (hardware)')
+        }
+      })
+    })
+    .catch(function(err) {
+      apiutil.internalError(res, 'Failed to update hardware: ', err.stack)
+    })
+}
+
 export {
   getDevices
+, putDeviceHardware
 , putDeviceBySerial
 , getDeviceBySerial
 , getDeviceGroups

@@ -1,36 +1,50 @@
 import {useState} from 'react'
-import {Button, Group, TextInput, Title} from '@mantine/core'
+import {Button, Group, PasswordInput, TextInput, Title} from '@mantine/core'
 import {IconUserPlus} from '@tabler/icons-react'
 import {notifications} from '@mantine/notifications'
 import {useTranslation} from '@/core/i18n'
 import {usersApi} from '@/core/users-api'
 import {withErrorModal} from '@/ui/modals'
 
-export const userNameRegex = /^[0-9a-zA-Z-_. ]{1,50}$/
+// 乐牛：管理员建账号只填中文姓名；初始密码留空就用服务器配置的默认初始密码，本人第一次登录要改。
+// 登录只用姓名，所以姓名不能重名；同名的加区分，如「王丽（测试）」
+export const userNameRegex = /^[\p{L}\p{N}\-_.（）() ]{1,50}$/u
 export const userNameRegexStr = String(userNameRegex)
-const emailPattern = /^[^\s@]+@[^\s@]+$/
+export const minPasswordLength = 6
+
+// 平台内部按邮箱认人；这个标识自动生成，用户看不到也不用记
+export function newAccountEmail(): string {
+  const random = Math.random().toString(36).slice(2, 6)
+  return `u${Date.now().toString(36)}${random}@leniu.local`
+}
 
 export function CreateUserForm({onCreated, className}: {onCreated: () => void, className?: string | undefined}) {
   const {t} = useTranslation()
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [saving, setSaving] = useState(false)
-  const nameValid = userNameRegex.test(name)
-  const emailValid = emailPattern.test(email)
+  const nameValid = userNameRegex.test(name.trim())
+  const passwordValid = password === '' || password.length >= minPasswordLength
+  const valid = nameValid && passwordValid
 
   async function save() {
+    const email = newAccountEmail()
+    const trimmed = name.trim()
     setSaving(true)
     let result
     try {
-      result = await withErrorModal(() => usersApi.createUser(name, email))
+      result = await withErrorModal(() => usersApi.createUser(trimmed, email))
+      if (!result.error) {
+        result = await withErrorModal(() => usersApi.setPassword(email, password))
+      }
     }
     finally {
       setSaving(false)
     }
     if (!result.error) {
-      notifications.show({color: 'green', message: `${name} <${email}>`})
+      notifications.show({color: 'green', message: t('Created {{name}}', {name: trimmed})})
       setName('')
-      setEmail('')
+      setPassword('')
       onCreated()
     }
   }
@@ -45,7 +59,7 @@ export function CreateUserForm({onCreated, className}: {onCreated: () => void, c
         name='userForm'
         onSubmit={(event) => {
           event.preventDefault()
-          if (nameValid && emailValid && !saving) {
+          if (valid && !saving) {
             save()
           }
         }}
@@ -54,30 +68,32 @@ export function CreateUserForm({onCreated, className}: {onCreated: () => void, c
           <TextInput
             size='xs'
             name='nameForm'
-            label={t('Name')}
+            label={t('Real name')}
+            description={t('Used to sign in; must be unique')}
             required
-            w={240}
+            w={220}
             value={name}
-            error={name && !nameValid ? `${t('Regex syntax')}: ${userNameRegexStr}` : null}
+            error={name && !nameValid ? true : null}
             onChange={(event) => setName(event.currentTarget.value)}
           />
-          <TextInput
+          <PasswordInput
             size='xs'
-            name='emailForm'
-            type='email'
-            label={t('Email')}
-            required
-            w={300}
-            value={email}
-            error={email && !emailValid ? true : null}
-            onChange={(event) => setEmail(event.currentTarget.value)}
+            name='passwordForm'
+            label={t('Initial password')}
+            description={t('Leave empty to use the default initial password')}
+            placeholder={t('Default initial password')}
+            w={220}
+            value={password}
+            error={password && !passwordValid ? true : null}
+            onChange={(event) => setPassword(event.currentTarget.value)}
+            autoComplete='new-password'
           />
           <Button
             type='submit'
             size='xs'
             variant='filled'
-            mt={24}
-            disabled={!nameValid || !emailValid}
+            mt={42}
+            disabled={!valid}
             loading={saving}
           >
             {t('Save')}

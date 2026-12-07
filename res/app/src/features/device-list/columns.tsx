@@ -4,6 +4,8 @@ import {batteryHealths, batterySources, batteryStatuses} from '@/core/devices/en
 import type {Device, DeviceState} from '@/core/devices/types'
 import {formatDate, getDateFormat} from '@/core/date-format'
 import {gettext, translate} from '@/core/i18n'
+import {CopyCell} from './CopyCell'
+import {HardwareCell} from './HardwareCell'
 import {BrowserIcons, ExternalLink, ModelCell, NameLink, NoteCell, StatusButton} from './cells'
 import type {DeviceActions} from './device-actions'
 import type {QueryOp, QueryTerm} from './query-parser'
@@ -137,6 +139,13 @@ function dateColumn(title: string, value: (device: Device) => Date | null): Devi
   }
 }
 
+// 乐牛：点一下就能复制的列（SN、KEY、IP）
+function copyColumn(title: string, value: (device: Device) => string): DeviceColumn {
+  return textColumn(title, value, {
+    render: (device) => <CopyCell value={value(device)} />
+  })
+}
+
 function linkColumn(
   title: string
 , value: (device: Device, language: string) => string
@@ -231,6 +240,73 @@ function productValue(device: Device): string {
 function batteryLevel(device: Device): number | null {
   return device.ios?.battery?.level ??
     (device.battery ? Math.floor(device.battery.level / device.battery.scale * 100) : null)
+}
+
+// 乐牛：占用时长，如「45 分钟」「1 小时 20 分钟」
+export function formatOccupiedFor(since: number | null | undefined, now = Date.now()): string {
+  if (!since) {
+    return ''
+  }
+  const minutes = Math.max(0, Math.floor((now - since) / 60000))
+  if (minutes < 1) {
+    return '不到 1 分钟'
+  }
+  if (minutes < 60) {
+    return `${minutes} 分钟`
+  }
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return rest ? `${hours} 小时 ${rest} 分钟` : `${hours} 小时`
+}
+
+// 乐牛：最后一次有人碰屏幕是多久以前，如「3 分钟前」「2 小时前」
+export function formatAgo(time: number | null | undefined, now = Date.now()): string {
+  if (!time) {
+    return ''
+  }
+  const minutes = Math.max(0, Math.floor((now - time) / 60000))
+  if (minutes < 1) {
+    return '刚刚'
+  }
+  if (minutes < 60) {
+    return `${minutes} 分钟前`
+  }
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) {
+    return `${hours} 小时前`
+  }
+  return `${Math.floor(hours / 24)} 天前`
+}
+
+// 乐牛：设备现在被拿来做什么
+export function devicePurpose(device: Device): string {
+  if (!device.present) {
+    return '离线'
+  }
+  if (device.owner) {
+    return device.usage === 'automation' ? 'AI 自动化测试' : '远程使用'
+  }
+  const presence = device.leniu?.presence
+  if (presence?.inUse) {
+    return `现场使用中（${presence.reason || '有人在用'}）`
+  }
+  return device.ready ? '空闲' : '准备中'
+}
+
+// 平台占用按占用开始时间；现场有人在用（没在平台占用）按乐牛助手发现的时间
+export function occupiedSince(device: Device): number | null {
+  if (device.owner) {
+    return device.leniu?.ownerSince ?? null
+  }
+  const presence = device.leniu?.presence
+  return presence?.inUse ? presence.since ?? null : null
+}
+
+export function ownerName(device: Device): string {
+  if (device.owner) {
+    return device.owner.name || ''
+  }
+  return device.leniu?.presence?.inUse ? '现场使用' : ''
 }
 
 const definitions: Record<string, DeviceColumn> = {
@@ -328,8 +404,36 @@ const definitions: Record<string, DeviceColumn> = {
   })
   , owner: linkColumn(
     gettext('User')
-    , (device) => device.owner?.name || ''
+    , ownerName
     , (device) => (device.owner ? device.enhancedUserProfileUrl : undefined)
+  )
+  , hardware: textColumn(gettext('Hardware Product'), (device) => device.leniu?.hardware || '', {
+    render: (device) => <HardwareCell device={device} />
+  })
+  , leniuSn: copyColumn(gettext('Device SN'), (device) => device.leniu?.sn || '')
+  , deviceKey: copyColumn(gettext('Device Key'), (device) => device.leniu?.deviceKey || '')
+  , leniuIp: copyColumn(gettext('LAN IP'), (device) => device.leniu?.ip || device.serial.split(':')[0] || '')
+  , board: textColumn(gettext('Board'), (device) =>
+    [device.leniu?.boardVendor, device.leniu?.boardModel].filter(Boolean).join(' '))
+  , appVersion: textColumn(gettext('App Version'), (device) => device.leniu?.appVersion || '')
+  , purpose: textColumn(gettext('Purpose'), devicePurpose)
+  , lastTouch: numberColumn(
+    gettext('Last Operated')
+    , (device) => device.leniu?.lastTouchAt ?? null
+    , (time) => formatAgo(time)
+    , {
+      // 最近有人碰过的排前面
+      defaultOrder: 'desc'
+    }
+  )
+  , occupiedFor: numberColumn(
+    gettext('Occupied For')
+    , occupiedSince
+    , (since) => formatOccupiedFor(since)
+    , {
+      // 占用越久排越前
+      compare: (a, b) => (occupiedSince(a) || Infinity) - (occupiedSince(b) || Infinity)
+    }
   )
 }
 
@@ -344,18 +448,30 @@ export interface ColumnSetting {
 
 const selectedByDefault = new Set([
   'state'
-  , 'model'
-  , 'name'
-  , 'operator'
-  , 'releasedAt'
-  , 'version'
-  , 'provider'
+  , 'hardware'
+  , 'board'
+  , 'leniuSn'
+  , 'deviceKey'
+  , 'leniuIp'
   , 'notes'
   , 'owner'
+  , 'purpose'
+  , 'occupiedFor'
+  , 'lastTouch'
 ])
 
 const defaultOrder = [
   'state'
+  , 'hardware'
+  , 'board'
+  , 'leniuSn'
+  , 'deviceKey'
+  , 'leniuIp'
+  , 'owner'
+  , 'purpose'
+  , 'occupiedFor'
+  , 'lastTouch'
+  , 'appVersion'
   , 'model'
   , 'name'
   , 'serial'
@@ -382,7 +498,6 @@ const defaultOrder = [
   , 'batteryTemp'
   , 'provider'
   , 'notes'
-  , 'owner'
   , 'group'
   , 'groupSchedule'
   , 'groupStartTime'

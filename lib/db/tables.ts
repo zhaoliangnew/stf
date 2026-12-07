@@ -6,7 +6,17 @@ import r from 'rethinkdb'
 import type {DbTableSpec} from '../types/stf.js'
 
 export default {
-  users: {
+  // 乐牛：账号密码（见 lib/util/leniuauth.ts）
+  leniuPasswords: {
+    primaryKey: 'email'
+  , indexes: {}
+  }
+  // 乐牛：平台级设置，如硬件产品名单（见 lib/util/leniuhardware.ts）
+, leniuSettings: {
+    primaryKey: 'id'
+  , indexes: {}
+  }
+, users: {
     primaryKey: 'email'
   , indexes: {
       adbKeys: {

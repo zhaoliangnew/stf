@@ -12,6 +12,7 @@ import {ControlRedirect} from '@/features/control/ControlRedirect'
 const DeviceListPage = lazy(() => import('@/features/device-list/DeviceListPage'))
 const GroupListPage = lazy(() => import('@/features/group-list/GroupListPage'))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
+const HardwareProductsPage = lazy(() => import('@/features/hardware-products/HardwareProductsPage'))
 const ControlPage = lazy(() => import('@/features/control/ControlPage'))
 const UserPage = lazy(() => import('@/features/user/UserPage'))
 const DocsPage = lazy(() => import('@/features/docs/DocsPage'))
@@ -40,6 +41,7 @@ const router = createHashRouter([
       {index: true, element: <Navigate to='/devices' replace />}
       , {path: 'devices', element: page(<DeviceListPage />, 'devices')}
       , {path: 'groups', element: page(<GroupListPage />, 'groups')}
+      , {path: 'hardware', element: page(<HardwareProductsPage />, 'hardware')}
       , {path: 'settings/*', element: page(<SettingsPage />, 'settings')}
       , {path: 'control', element: <ControlRedirect />}
       , {path: 'control/:serial', element: page(<ControlPage />, 'control')}
