@@ -13,7 +13,7 @@ FIELDS = "serial,present,ready,using,owner,usage,model,leniu,notes,remoteConnect
 INSTRUCTIONS = """安卓设备调试平台：公司局域网里的安卓真机池。平台自动发现设备，显示每台的硬件产品（出入库秤、取餐柜、网关……）、主板、备注、SN、KEY、IP，并判断现场有没有人在用（在投屏、15 分钟内碰过屏幕）。
 规则：
 1. 只通过这里占用设备，用 acquire_device 返回的远程 adb 地址操作；不要自己 adb connect 设备 IP:5555，不要动别人占用、现场有人在用的设备。
-2. 按硬件产品找设备（不是按装了什么 App）。用户说了就按用户说的；没说就看当前仓库 applicationId：net.xnzn.app_cheng=出入库秤，net.xnzn.app_kitchen_gateway=厨房网关或 LoRa网关（问用户是哪种），net.xnzn.app.diningcab=取餐柜，net.xnzn.app.app_fresh_cabinet=生鲜柜，net.xnzn.app.selfdevice=自助机，net.xnzn.app_retention_sample_weight=留样秤；app_bind 系列对应取盘机/录盘机/结算机，判断不了问用户。
+2. 按硬件产品找设备（不是按装了什么 App）。用户说了就按用户说的；没说就看当前仓库 applicationId：net.xnzn.app_cheng=出入库秤，net.xnzn.app_kitchen_gateway=厨房网关485 或 LoRa网关（问用户是哪种），net.xnzn.app.diningcab=取餐柜，net.xnzn.app.app_fresh_cabinet=生鲜柜，net.xnzn.app.selfdevice=自助机，net.xnzn.app_retention_sample_weight=留样秤；app_bind 系列对应取盘机/录盘机/结算机，判断不了问用户。
 3. 备注是人工写的设备特殊之处（如「读卡器是串口的」「没接秤」）。用户提到外设、接口等要求时拆成短关键词放进 notes（都包含才匹配），如「测出入库秤串口读卡器」→ hardware=出入库秤, notes=["串口","读卡器"]。筛不到就把候选设备和备注列给用户问，不要随便挑一台。
 4. 占用后在本机执行 adb connect <adb_address>；提示 unauthorized 就读 ~/.android/adbkey.pub 的内容调用 register_adb_key，再重新 connect。之后所有命令用 adb -s <adb_address>。
 5. 占用要带时长（默认 60 分钟，到时自动收回）。测完马上 adb disconnect 并调用 release_device，中途出错也要释放。设备上装的可能不是要测的 App，按需装包，测完装回原版本（acquire 结果里有）。
