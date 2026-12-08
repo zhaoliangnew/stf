@@ -16,6 +16,8 @@ BANNER_REFRESH = 600    # 每 10 分钟补发一次提示条，防止服务应�
 STF_PKG = "jp.co.cyberagent.stf"
 TOUCH_LOCK = os.environ.get("LENIU_TOUCH_LOCK", "1") != "0"   # 占用期间锁住现场触摸屏
 LOCK_BIN = "/data/local/tmp/leniu-touchlock"
+TOUCH_FILE = "/data/local/tmp/leniu-lasttouch"
+PLATFORM_IP = os.environ.get("LENIU_PLATFORM_IP", "192.168.10.201")   # 平台自己连设备的地址，不算投屏的人
 HERE = os.path.dirname(os.path.abspath(__file__))
 locks = {}        # serial -> 正在跑 leniu-touchlock 的 adb shell 进程
 pushed = set()    # 已经推过 leniu-touchlock 的设备
@@ -33,6 +35,42 @@ def now_ms():
     return int(time.time() * 1000)
 
 
+def _hex_ip(h):
+    """/proc/net/tcp 里的地址（小端十六进制）转成 IPv4；tcp6 里映射的 IPv4 取最后 8 位"""
+    h = h.strip()
+    if len(h) == 32:
+        h = h[-8:]
+    if len(h) != 8:
+        return ""
+    return ".".join(str(int(h[i:i + 2], 16)) for i in (6, 4, 2, 0))
+
+
+def push_helper(serial):
+    if serial in pushed:
+        return True
+    abi = sh(serial, "getprop ro.product.cpu.abi").strip()
+    if not abi.startswith("arm"):
+        return False
+    local = os.path.join(HERE, "arm64-v8a" if abi.startswith("arm64") else "armeabi-v7a", "leniu-touchlock")
+    subprocess.run(ADB + ["-s", serial, "push", local, LOCK_BIN], capture_output=True, timeout=60)
+    sh(serial, f"chmod 755 {LOCK_BIN}")
+    pushed.add(serial)
+    return True
+
+
+WATCH_PATTERN = "leniu-touchloc[k] --watc[h]"   # 带 [] 的写法，避免查询命令匹配到自己
+
+
+def ensure_watcher(serial):
+    """常驻一个只监听、不独占触摸屏的小程序，真手指按下时记时间；设备重启后会自动重新拉起"""
+    running = sh(serial, f"ps -A -o ARGS 2>/dev/null | grep -c '{WATCH_PATTERN}'").strip()
+    if running not in ("", "0"):
+        return
+    if not push_helper(serial):
+        return
+    sh(serial, f"setsid {LOCK_BIN} --watch {TOUCH_FILE} </dev/null >/dev/null 2>&1 &")
+
+
 def read_info(serial):
     """一次 adb shell 读完需要的东西，用分隔行切开"""
     sep = "@@LENIU@@"
@@ -43,15 +81,17 @@ def read_info(serial):
         "getprop ro.product.manufacturer", f"echo {sep}",
         "getprop ro.product.model", f"echo {sep}",
         "pm list packages net.xnzn", f"echo {sep}",
-        "dumpsys power | grep -m1 mLastUserActivityTime", f"echo {sep}",
-        "cat /proc/uptime", f"echo {sep}",
+        # 真手指最后一次按下触摸屏的时间（leniu-touchlock --watch 写的，秒）和设备当前时间
+        f"cat {TOUCH_FILE} 2>/dev/null; echo; date +%s", f"echo {sep}",
+        # 连着这台设备 adb（5555）的电脑，用来判断是谁在投屏
+        "cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | awk '$4==\"01\" && $2 ~ /:15B3$/ {print $3}'", f"echo {sep}",
         # 写成 scrc[p]y：命令自己的文字里没有连续的 scrcpy，pgrep 不会把这条查询命令自己当成投屏
         "pgrep -f 'com.genymobile.scrc[p]y' >/dev/null && echo yes || echo no", f"echo {sep}",
         "ip -4 -o addr show 2>/dev/null",
     ])
     parts = [p.strip() for p in sh(serial, cmd, timeout=30).split(sep)]
     parts += [""] * (10 - len(parts))
-    serialno, android_id, key, vendor_raw, model, pkgs_raw, power, uptime, scrcpy, addrs = parts[:10]
+    serialno, android_id, key, vendor_raw, model, pkgs_raw, touch_raw, peers_raw, scrcpy, addrs = parts[:10]
     # 局域网 IP：平台是按「IP:5555」连的，优先用这个；再列出设备上所有网卡的地址（有线、WiFi、4G）
     ips = [f"{m.group(1)} {m.group(2)}" for m in re.finditer(r"^\d+:\s+(\S+)\s+inet\s+([\d.]+)", addrs, re.M)
            if m.group(1) != "lo"]
@@ -73,17 +113,17 @@ def read_info(serial):
         app_version = m.group(1) if m else ""
 
     touch_epoch = None
-    m = re.search(r"mLastUserActivityTime[^=]*=(\d+)", power)
-    if m and uptime:
-        up_ms = float(uptime.split()[0]) * 1000
-        touch_epoch = now_ms() - int(up_ms - int(m.group(1)))
+    lines = [x.strip() for x in touch_raw.split("\n") if x.strip()]
+    if len(lines) >= 2 and lines[0].isdigit() and lines[-1].isdigit():
+        # 用设备自己的时钟算「多久以前」，设备时钟不准也不影响
+        touch_epoch = now_ms() - (int(lines[-1]) - int(lines[0])) * 1000
+    peers = sorted({_hex_ip(x.split(":")[0]) for x in peers_raw.split()} - {"", PLATFORM_IP, "127.0.0.1"})
 
-    # 主板厂家按设备上读到的原样显示（SMT、YS、HQ、Shimeta……），不翻译
     vendor = vendor_raw or "未知厂家"
     return {
         "sn": sn, "deviceKey": key, "product": product, "packageName": main_pkg, "appVersion": app_version,
         "boardVendor": vendor, "boardModel": model,
-        "lastTouchAt": touch_epoch, "mirroring": scrcpy == "yes", "ip": ip, "ips": ips,
+        "lastTouchAt": touch_epoch, "mirroring": scrcpy == "yes", "mirrorFrom": peers, "ip": ip, "ips": ips,
     }
 
 
@@ -91,10 +131,11 @@ def presence_of(info, leniu):
     """没被平台占用时，判断现场是不是有人在用；AI 自己占用期间碰的屏幕不算"""
     reasons = []
     if info["mirroring"]:
-        reasons.append("有人在投屏")
+        who = "、".join(info.get("mirrorFrom") or [])
+        reasons.append(f"{who} 在投屏" if who else "有人在投屏")
     touch = info.get("lastTouchAt")
-    # 平台占用、释放设备时会唤醒屏幕，系统也记成「有人操作」。以平台记录的最近一次占用变化时间为准
-    # （usageChangedAt，几秒钟内占用又释放、乐牛助手没看到的也算），之后 15 秒内的不算现场使用
+    # 碰屏幕只认触摸屏硬件上的真手指（平台唤醒、App 亮屏、adb/AI 注入都不算）；
+    # 占用期间触摸屏被锁，释放后 15 秒内的也不算（防止释放瞬间的误触）
     released = max(leniu.get("ownerReleasedAt") or 0, leniu.get("_usageChangedAt") or 0)
     if touch and touch > released + 15000 and now_ms() - touch < IDLE_MINUTES * 60000:
         mins = max(1, (now_ms() - touch) // 60000)
@@ -108,6 +149,10 @@ def presence_of(info, leniu):
 
 def update_info(conn, dev, allrows):
     serial = dev["serial"]
+    try:
+        ensure_watcher(serial)
+    except Exception as e:
+        print("启动触摸监听失败", serial, e, flush=True)
     info = read_info(serial)
     leniu = dict(dev.get("leniu") or {})
     manual = dev.get("notes") or ""
@@ -129,7 +174,7 @@ def update_info(conn, dev, allrows):
         {"inUse": False, "reason": "", "since": None, "checkedAt": now_ms()}
     # 只写设备信息这几个字段；RethinkDB 的 update 会合并嵌套对象，不会覆盖占用相关字段
     patch = {k: info[k] for k in ("sn", "deviceKey", "packageName", "appVersion",
-                                  "boardVendor", "boardModel", "lastTouchAt", "mirroring", "ip", "ips")}
+                                  "boardVendor", "boardModel", "lastTouchAt", "mirroring", "mirrorFrom", "ip", "ips")}
     patch.update({"presence": presence, "infoAt": now_ms()})
     r.table("devices").get(serial).update({"leniu": patch}).run(conn)
     # 预先登记的标注（按 SN，比如从 Orca 设备备注导入的）：设备接入后自动标上硬件产品和备注，只用一次
@@ -210,7 +255,9 @@ def unlock_touch(serial, force=False):
         proc.terminate()
     if proc or force:
         try:
-            sh(serial, "pkill -f leniu-touchlock")
+            # 只关触摸锁，不关监听程序（两个是同一个程序，监听的带 --watch 参数）
+            sh(serial, "for p in $(pidof leniu-touchlock); do "
+                       "tr '\\0' ' ' < /proc/$p/cmdline | grep -q -- --watch || kill $p; done")
         except Exception:
             pass
         if proc:
@@ -293,6 +340,11 @@ def main():
                 sync_owner(conn, d)
             if time.time() - last_info > INFO_INTERVAL:
                 last_info = time.time()
+                # 连不上的设备不能留着旧的「现场使用」判断
+                for d in rows:
+                    if not d.get("present") and ((d.get("leniu") or {}).get("presence") or {}).get("inUse"):
+                        r.table("devices").get(d["serial"]).update(
+                            {"leniu": {"presence": {"inUse": False, "reason": "", "since": None}}}).run(conn)
                 live = [d for d in rows if d.get("present")]
 
                 def job(d):
