@@ -2,7 +2,7 @@
 # 1. 设备信息：每分钟读一遍 SN、设备 key、装的乐牛 App（产品 + 版本）、主板厂家和型号，写进设备的 leniu 字段和备注
 # 2. 现场使用：没被平台占用的设备，最近 N 分钟有人碰过屏幕或有人在投屏，就标成「现场使用中」，AI 借不到
 # 3. 占用信息：记下从什么时候开始被谁占用；设备屏幕顶部显示「谁在用、用了多久、请勿操作」，释放后去掉
-# 4. IP 变了：同一个 SN 的旧离线记录把手写备注带到新记录上，再删掉旧记录
+# 4. IP 变了：同一个 SN 的旧离线记录把人手写的备注带到新记录上，再删掉旧记录
 import json, os, re, subprocess, threading, time, traceback
 from concurrent.futures import ThreadPoolExecutor
 from rethinkdb import RethinkDB
@@ -108,16 +108,16 @@ def update_info(conn, dev, allrows):
     serial = dev["serial"]
     info = read_info(serial)
     leniu = dict(dev.get("leniu") or {})
-    old_notes = dev.get("notes") or ""
-    manual = old_notes.split(" | ", 1)[1] if " | " in old_notes else ""
+    manual = dev.get("notes") or ""
 
     # IP 变了：同一个 SN 的旧离线记录，手写备注带过来，删掉旧记录
     for o in allrows:
         osn = (o.get("leniu") or {}).get("sn") or o.get("leniuSn")
         if info["sn"] and osn == info["sn"] and o["serial"] != serial and not o.get("present"):
-            on = o.get("notes") or ""
-            if not manual and " | " in on:
-                manual = on.split(" | ", 1)[1]
+            if not manual and o.get("notes"):
+                manual = o["notes"]
+            if manual and not dev.get("notes"):
+                r.table("devices").get(serial).update({"notes": manual}).run(conn)
             r.table("devices").get(o["serial"]).delete().run(conn)
             print("设备换了 IP", o["serial"], "→", serial, "删除旧记录", flush=True)
 
@@ -135,9 +135,7 @@ def update_info(conn, dev, allrows):
     r.table("devices").get(serial).update(lambda d: r.branch(
         d["leniu"]["hardwareSource"].default("") == "manual", {},
         {"leniu": {"hardware": guess, "hardwareSource": "auto"}})).run(conn)
-    hardware = r.table("devices").get(serial)["leniu"]["hardware"].default("").run(conn) or ""
-    notes = f"{hardware or '未标硬件'} · {info['boardVendor']} {info['boardModel']}" + (" | " + manual if manual else "")
-    r.table("devices").get(serial).update({"notes": notes}).run(conn)
+    # 备注只留给人手写，乐牛助手不再往里写（硬件产品、主板在单独的列里）
     old_presence = (dev.get("leniu") or {}).get("presence") or {}
     if old_presence.get("inUse") != presence["inUse"]:
         print("现场使用", serial, "→", presence["reason"] or "空闲", flush=True)
