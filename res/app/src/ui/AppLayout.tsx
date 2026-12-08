@@ -20,6 +20,7 @@ import {
   IconDeviceMobile
   , IconHelpCircle
   , IconCpu
+  , IconRobot
   , IconLayoutGrid
   , IconLogout
   , IconMail
@@ -261,6 +262,7 @@ export function AppLayout() {
     , {to: '/devices', icon: <IconSitemap size={18} />, label: t('Devices'), accessKey: '1'}
     , {to: '/groups', icon: <IconLayoutGrid size={18} />, label: t('Groups')}
     , {to: '/hardware', icon: <IconCpu size={18} />, label: t('Hardware Products')}
+    , {to: '/ai', icon: <IconRobot size={18} />, label: 'AI 接入'}
     , {to: '/settings', icon: <IconSettings size={18} />, label: t('Settings')}
   ].filter(Boolean) as Array<{to: string, icon: React.ReactNode, label: string, accessKey?: string}>
 
