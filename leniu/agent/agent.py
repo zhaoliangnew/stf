@@ -130,9 +130,11 @@ def read_info(serial):
 def presence_of(info, leniu):
     """没被平台占用时，判断现场是不是有人在用；AI 自己占用期间碰的屏幕不算"""
     reasons = []
-    if info["mirroring"]:
-        who = "、".join(info.get("mirrorFrom") or [])
-        reasons.append(f"{who} 在投屏" if who else "有人在投屏")
+    # 投屏：设备上有投屏进程，并且有平台以外的电脑连着才算（没有电脑连着不可能在投屏；
+    # 老系统上查进程的命令可能把自己算进去，单看进程会误判）
+    who = "、".join(info.get("mirrorFrom") or [])
+    if info["mirroring"] and who:
+        reasons.append(f"{who} 在投屏")
     touch = info.get("lastTouchAt")
     # 碰屏幕只认触摸屏硬件上的真手指（平台唤醒、App 亮屏、adb/AI 注入都不算）；
     # 占用期间触摸屏被锁，释放后 15 秒内的也不算（防止释放瞬间的误触）
