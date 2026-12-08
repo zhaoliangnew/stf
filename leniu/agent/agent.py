@@ -93,8 +93,10 @@ def presence_of(info, leniu):
     if info["mirroring"]:
         reasons.append("有人在投屏")
     touch = info.get("lastTouchAt")
-    released = leniu.get("ownerReleasedAt") or 0
-    if touch and touch > released + 5000 and now_ms() - touch < IDLE_MINUTES * 60000:
+    # 平台占用、释放设备时会唤醒屏幕，系统也记成「有人操作」。以平台记录的最近一次占用变化时间为准
+    # （usageChangedAt，几秒钟内占用又释放、乐牛助手没看到的也算），之后 15 秒内的不算现场使用
+    released = max(leniu.get("ownerReleasedAt") or 0, leniu.get("_usageChangedAt") or 0)
+    if touch and touch > released + 15000 and now_ms() - touch < IDLE_MINUTES * 60000:
         mins = max(1, (now_ms() - touch) // 60000)
         reasons.append(f"{mins} 分钟前有人碰过屏幕")
     in_use = bool(reasons)
@@ -121,6 +123,8 @@ def update_info(conn, dev, allrows):
             r.table("devices").get(o["serial"]).delete().run(conn)
             print("设备换了 IP", o["serial"], "→", serial, "删除旧记录", flush=True)
 
+    changed_at = dev.get("usageChangedAt")
+    leniu["_usageChangedAt"] = int(changed_at.timestamp() * 1000) if hasattr(changed_at, "timestamp") else 0
     presence = presence_of(info, leniu) if not dev.get("owner") else \
         {"inUse": False, "reason": "", "since": None, "checkedAt": now_ms()}
     # 只写设备信息这几个字段；RethinkDB 的 update 会合并嵌套对象，不会覆盖占用相关字段
@@ -273,7 +277,7 @@ def main():
     while True:
         try:
             conn = r.connect(DB_HOST, 28015, db="stf")
-            rows = list(r.table("devices").pluck("serial", "present", "ready", "owner", "usage", "notes",
+            rows = list(r.table("devices").pluck("serial", "present", "ready", "owner", "usage", "notes", "usageChangedAt",
                                                   "leniu", "leniuSn").run(conn))
             for d in rows:
                 sync_owner(conn, d)

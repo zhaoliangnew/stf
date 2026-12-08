@@ -18,6 +18,7 @@ import {columnDefinition, defaultColumns, type CellContext} from './columns'
 import {useDeviceActions} from './device-actions'
 import {DeviceIconsView} from './DeviceIconsView'
 import {DeviceStats} from './DeviceStats'
+import {ALL_HARDWARE, LeniuFilterBar, isIdleDevice, matchHardware} from './LeniuFilterBar'
 import {DeviceTable} from './DeviceTable'
 import {
   defaultActiveTabs
@@ -42,6 +43,8 @@ export default function DeviceListPage() {
   const [storedColumns, setStoredColumns] = useSetting<unknown>('deviceListColumns', defaultColumns)
   const [storedSort, setStoredSort] = useSetting<unknown>('deviceListSort', defaultSort)
   const [activeTabs, setActiveTabs] = useSetting<ActiveTabs>('deviceListActiveTabs', defaultActiveTabs)
+  const [hardwareFilter, setHardwareFilter] = useSetting<string>('leniuHardwareFilter', ALL_HARDWARE)
+  const [idleOnly, setIdleOnly] = useSetting<boolean>('leniuIdleOnly', false)
   const dateFormat = useDateFormat()
   const [search, setSearch] = useState('')
   const [query] = useDebouncedValue(search, 150)
@@ -64,11 +67,18 @@ export default function DeviceListPage() {
   )
   const terms = useMemo(() => parseQuery(query), [query])
 
+  // 乐牛：先按硬件分组、只看空闲筛，再按搜索框筛
+  const scoped = useMemo(
+    () => devices.filter((device) =>
+      matchHardware(device, hardwareFilter) && (!idleOnly || isIdleDevice(device)))
+    , [devices, hardwareFilter, idleOnly]
+  )
+
   const filtered = useMemo(
     () => (terms.length ?
-      devices.filter((device) => matchDevice(device, terms, activeColumns, language)) :
-      devices)
-    , [devices, terms, activeColumns, language]
+      scoped.filter((device) => matchDevice(device, terms, activeColumns, language)) :
+      scoped)
+    , [scoped, terms, activeColumns, language]
   )
 
   const sorted = useMemo(
@@ -146,6 +156,13 @@ export default function DeviceListPage() {
     <div className={`stf-device-list ${classes.page}`}>
       <div className={`unselectable ${classes.header}`}>
         <DeviceStats devices={devices} adminMode={actions.adminMode} />
+        <LeniuFilterBar
+          devices={devices}
+          hardware={hardwareFilter}
+          onHardware={setHardwareFilter}
+          idleOnly={idleOnly}
+          onIdleOnly={setIdleOnly}
+        />
         <Group gap='sm' wrap='wrap' className={classes.toolbar}>
           <Group gap='sm' wrap='nowrap' className={classes.searchGroup}>
             {!basicMode && (
