@@ -132,6 +132,16 @@ def update_info(conn, dev, allrows):
                                   "boardVendor", "boardModel", "lastTouchAt", "mirroring", "ip", "ips")}
     patch.update({"presence": presence, "infoAt": now_ms()})
     r.table("devices").get(serial).update({"leniu": patch}).run(conn)
+    # 预先登记的标注（按 SN，比如从 Orca 设备备注导入的）：设备接入后自动标上硬件产品和备注，只用一次
+    pending = r.table("leniuSettings").get("pendingLabels")["items"].default({}).run(conn)
+    label = pending.get(info["sn"]) if info["sn"] else None
+    if label:
+        r.table("devices").get(serial).update({
+            "notes": r.branch(r.row["notes"].default("") == "", label.get("notes", ""), r.row["notes"]),
+            "leniu": {"hardware": label["hardware"], "hardwareSource": "manual", "hardwareBy": label.get("by", ""),
+                      "hardwareAt": r.now()}}).run(conn)
+        r.table("leniuSettings").get("pendingLabels").replace(r.row.without({"items": {info["sn"]: True}})).run(conn)
+        print("按预先登记标注", serial, label["hardware"], label.get("notes", ""), flush=True)
     # 硬件：平台上有人标过（manual）就不动；没标过按装的 App 猜。判断和写入在数据库里一步完成，不会盖掉刚标的
     # 只猜名单里有的硬件产品（名单可能被改过名）
     products = r.table("leniuSettings").get("hardwareProducts")["items"].default(None).run(conn)
