@@ -107,13 +107,23 @@ export default function(options: PoorxyOptions) {
     })
   })
 
-  ;['/api/{*path}'].forEach(function(route) {
+  // 乐牛：AI 用的 MCP 服务（leniu/mcp），挂在同一个端口的 /mcp 下；配置了 LENIU_MCP_URL 才生效
+  const leniuMcpUrl = process.env.LENIU_MCP_URL
+  if (leniuMcpUrl) {
+    for (const route of ['/mcp', '/mcp/{*path}']) {
+      app.all(route, function(req, res) {
+        proxy.web(req, res, {target: leniuMcpUrl})
+      })
+    }
+  }
+
+  for (const route of ['/api/{*path}']) {
     app.all(route, function(req, res) {
       proxy.web(req, res, {
         target: options.apiUrl
       })
     })
-  })
+  }
   app.use(function(req, res) {
     proxy.web(req, res, {
       target: options.appUrl
