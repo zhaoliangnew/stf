@@ -79,3 +79,40 @@ export async function renameHardwareProduct(
     .update({leniu: {hardware: to}}))
   return {items: await listHardwareProducts()}
 }
+
+// 每个硬件产品有几台设备标着（人标的和猜的都算）
+export async function countDevicesByHardware(): Promise<Record<string, number>> {
+  type Row = {leniu?: {hardware?: string | null}}
+  const result = await db.run(r.table('devices').pluck({leniu: {hardware: true}})) as unknown as
+    Row[] | {toArray(): Promise<Row[]>}
+  const rows = Array.isArray(result) ? result : await result.toArray()
+  const counts: Record<string, number> = {}
+  for (const row of rows) {
+    const name = row.leniu?.hardware
+    if (name) {
+      counts[name] = (counts[name] || 0) + 1
+    }
+  }
+  return counts
+}
+
+// 删除：还有设备标着这个名字就不让删，要先把设备改成别的
+export async function deleteHardwareProduct(
+  name: string
+): Promise<{items: string[], error?: 'NotFound' | 'InUse', inUse?: number}> {
+  const items = await listHardwareProducts()
+  if (!items.includes(name)) {
+    return {items, error: 'NotFound'}
+  }
+  const inUse = (await countDevicesByHardware())[name] || 0
+  if (inUse > 0) {
+    return {items, error: 'InUse', inUse}
+  }
+  type Doc = r.Expression<{items: string[]}>
+  await db.run(r.table('leniuSettings').get(DOC_ID).update(function(doc: Doc) {
+    return {items: doc('items').filter(function(item: r.Expression<string>) {
+      return item.ne(name)
+    })}
+  }))
+  return {items: await listHardwareProducts()}
+}

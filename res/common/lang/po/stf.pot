@@ -6,6 +6,10 @@ msgstr ""
 msgid "(Expiration date - Starting date) must be <= Class duration"
 msgstr ""
 
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:73
+msgid "{{count}} devices"
+msgstr ""
+
 #: res/app/src/features/settings/groups/GroupList.tsx:153
 #: res/app/src/features/settings/groups/shared/ObjectsTable.tsx:195
 #: res/app/src/features/settings/users/UsersSettings.tsx:232
@@ -94,7 +98,7 @@ msgid "ADB Keys"
 msgstr ""
 
 #: res/app/src/features/device-list/HardwareCell.tsx:109
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:132
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:152
 #: res/app/src/features/settings/groups/GroupDevices.tsx:182
 #: res/app/src/features/settings/groups/GroupDevices.tsx:209
 #: res/app/src/features/settings/groups/GroupUsers.tsx:139
@@ -117,7 +121,7 @@ msgstr ""
 msgid "Add the following ADB Key to STF?"
 msgstr ""
 
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:101
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:126
 msgid "Added {{name}}"
 msgstr ""
 
@@ -248,6 +252,10 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
+#: res/app/src/features/hardware-products/HardwareProductsPage.tsx:29
+msgid "Back to devices"
+msgstr ""
+
 #: res/app/src/features/settings/groups/rules.ts:83
 #: res/app/src/features/settings/users/QuotasForm.tsx:20
 msgid "Bad syntax"
@@ -318,7 +326,7 @@ msgstr ""
 #: res/app/src/features/control/panes/dashboard/ios-controls/IosControlsCard.tsx:112
 #: res/app/src/features/control/panes/logs/SaveLogModal.tsx:78
 #: res/app/src/features/device-list/cells.tsx:174
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:72
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:96
 #: res/app/src/features/settings/groups/GroupDetail.tsx:107
 #: res/app/src/features/settings/keys/AccessTokensCard.tsx:69
 #: res/app/src/features/settings/keys/AdbKeysCard.tsx:123
@@ -344,6 +352,10 @@ msgstr ""
 
 #: res/app/src/features/auth/SignInForm.tsx:196
 msgid "Change password and log in"
+msgstr ""
+
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:85
+msgid "Change the devices labeled with it first"
 msgstr ""
 
 #: res/app/src/features/settings/users/ResetPasswordButton.tsx:58
@@ -591,6 +603,15 @@ msgstr ""
 msgid "Define your own Email address separator"
 msgstr ""
 
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:85
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:86
+msgid "Delete"
+msgstr ""
+
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:45
+msgid "Deleted {{name}}"
+msgstr ""
+
 #: res/app/src/features/control/panes/info/InfoPane.tsx:230
 msgid "Density"
 msgstr ""
@@ -690,8 +711,12 @@ msgstr ""
 msgid "Devices"
 msgstr ""
 
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:115
+#: res/app/src/features/hardware-products/HardwareProductsPage.tsx:22
 msgid "Devices are labeled with one of these. Renaming also updates the devices already labeled."
+msgstr ""
+
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:160
+msgid "Devices labeled"
 msgstr ""
 
 #: res/app/src/features/control/panes/automation/DeviceSettingsCard.tsx:154
@@ -1015,11 +1040,12 @@ msgstr ""
 #: res/app/src/features/control/device-control/LeniuDeviceInfo.tsx:13
 #: res/app/src/features/device-list/columns.tsx:410
 #: res/app/src/features/device-list/HardwareCell.tsx:77
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:159
 msgid "Hardware Product"
 msgstr ""
 
-#: res/app/src/features/hardware-products/HardwareProductsPage.tsx:9
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:112
+#: res/app/src/features/hardware-products/HardwareProductsPage.tsx:11
+#: res/app/src/features/hardware-products/HardwareProductsPage.tsx:20
 #: res/app/src/ui/AppLayout.tsx:263
 msgid "Hardware Products"
 msgstr ""
@@ -1365,7 +1391,7 @@ msgid "Network"
 msgstr ""
 
 #: res/app/src/features/device-list/HardwareCell.tsx:105
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:127
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:147
 msgid "New hardware product"
 msgstr ""
 
@@ -1858,11 +1884,12 @@ msgstr ""
 msgid "Removing filters"
 msgstr ""
 
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:65
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:80
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:81
 msgid "Rename"
 msgstr ""
 
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:31
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:32
 msgid "Renamed {{from}} to {{to}}"
 msgstr ""
 
@@ -1966,7 +1993,7 @@ msgid "Sample of log format"
 msgstr ""
 
 #: res/app/src/features/device-list/cells.tsx:171
-#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:69
+#: res/app/src/features/hardware-products/HardwareProductsPanel.tsx:93
 #: res/app/src/features/settings/general/ChangePasswordSetting.tsx:67
 #: res/app/src/features/settings/groups/GroupDetail.tsx:100
 #: res/app/src/features/settings/groups/GroupSchedule.tsx:111

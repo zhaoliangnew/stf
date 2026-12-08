@@ -2875,3 +2875,21 @@ msgstr "留空则使用默认初始密码"
 
 msgid "Default initial password"
 msgstr "默认初始密码"
+
+msgid "{{count}} devices"
+msgstr "{{count}} 台设备"
+
+msgid "Devices labeled"
+msgstr "已标设备"
+
+msgid "Change the devices labeled with it first"
+msgstr "还有设备标着它，先把这些设备改成别的硬件产品"
+
+msgid "Deleted {{name}}"
+msgstr "已删除 {{name}}"
+
+msgid "Back to devices"
+msgstr "返回设备列表"
+
+msgid "Delete"
+msgstr "删除"

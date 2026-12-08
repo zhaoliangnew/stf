@@ -4,6 +4,8 @@ import apiutil from '../../../util/apiutil.js'
 import {
   MAX_NAME_LENGTH
 , addHardwareProduct
+, countDevicesByHardware
+, deleteHardwareProduct
 , listHardwareProducts
 , normalizeName
 , renameHardwareProduct
@@ -11,9 +13,9 @@ import {
 import type {ApiRequest} from '../../../types/units-api.js'
 
 function getHardwareProducts(req: ApiRequest, res: Response) {
-  listHardwareProducts()
-    .then(function(items) {
-      apiutil.respond(res, 200, 'Hardware products', {items})
+  Promise.all([listHardwareProducts(), countDevicesByHardware()])
+    .then(function([items, counts]) {
+      apiutil.respond(res, 200, 'Hardware products', {items, counts})
     })
     .catch(function(err) {
       apiutil.internalError(res, 'Failed to list hardware products: ', err.stack)
@@ -63,8 +65,28 @@ function renameHardwareProductHandler(
     })
 }
 
+function deleteHardwareProductHandler(req: ApiRequest<{name?: unknown}>, res: Response) {
+  const name = normalizeName(req.body?.name)
+  deleteHardwareProduct(name)
+    .then(function({items, error, inUse}) {
+      if (error === 'NotFound') {
+        apiutil.respond(res, 404, 'Not Found (hardware product)')
+      }
+      else if (error === 'InUse') {
+        apiutil.respond(res, 403, `Forbidden (${inUse} devices are still labeled with it)`)
+      }
+      else {
+        apiutil.respond(res, 200, 'Deleted (hardware product)', {items})
+      }
+    })
+    .catch(function(err) {
+      apiutil.internalError(res, 'Failed to delete hardware product: ', err.stack)
+    })
+}
+
 export {
   getHardwareProducts
+, deleteHardwareProductHandler as deleteHardwareProduct
 , addHardwareProductHandler as addHardwareProduct
 , renameHardwareProductHandler as renameHardwareProduct
 }

@@ -2207,6 +2207,35 @@ paths:
             $ref: "#/definitions/UnexpectedErrorResponse"
       security:
         - accessTokenAuth: []
+    delete:
+      summary: Deletes a hardware product
+      description: (Leniu) Deletes a hardware product that no device is labeled with; any signed-in user
+      operationId: deleteHardwareProduct
+      tags:
+        - devices
+      parameters:
+        - name: product
+          in: body
+          description: Hardware product name
+          required: true
+          schema:
+            $ref: "#/definitions/LeniuHardwareProductPayload"
+      responses:
+        "200":
+          description: Hardware product names
+          schema:
+            $ref: "#/definitions/LeniuHardwareProductsResponse"
+        default:
+          description: >
+            Unexpected Error:
+              * 401: Unauthorized => bad credentials
+              * 403: Forbidden => devices are still labeled with it
+              * 404: Not Found => not in the list
+              * 500: Internal Server Error
+          schema:
+            $ref: "#/definitions/UnexpectedErrorResponse"
+      security:
+        - accessTokenAuth: []
   /devices/{serial}/hardware:
     x-swagger-router-controller: devices
     put:
@@ -2795,6 +2824,8 @@ definitions:
         type: array
         items:
           type: string
+      counts:
+        type: object
   LeniuHardwarePayload:
     description: (Leniu) Hardware name
     required:
