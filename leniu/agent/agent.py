@@ -342,6 +342,16 @@ def main():
                 sync_owner(conn, d)
             if time.time() - last_info > INFO_INTERVAL:
                 last_info = time.time()
+                # 从来没读到 SN、离线超过 1 小时的空记录（只连上一下就断了，或者 IP 已经变了）删掉，列表里不留空行
+                for d in rows:
+                    l = d.get("leniu") or {}
+                    if not d.get("present") and not l.get("sn") and not d.get("notes") \
+                            and l.get("hardwareSource") != "manual" and not d.get("owner"):
+                        r.table("devices").get(d["serial"]).update({"leniu": {"missingSince": r.row["leniu"]["missingSince"].default(now_ms())}}).run(conn)
+                        since = r.table("devices").get(d["serial"])["leniu"]["missingSince"].default(now_ms()).run(conn)
+                        if now_ms() - since > 3600 * 1000:
+                            r.table("devices").get(d["serial"]).delete().run(conn)
+                            print("删除空记录", d["serial"], flush=True)
                 # 连不上的设备不能留着旧的「现场使用」判断
                 for d in rows:
                     if not d.get("present") and ((d.get("leniu") or {}).get("presence") or {}).get("inUse"):
