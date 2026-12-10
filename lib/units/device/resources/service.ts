@@ -23,7 +23,7 @@ import adbSyrup from '../support/adb.js'
 import sdkSyrup from '../support/sdk.js'
 
 // 乐牛：用我们改过的服务应用（不自动弹红屏、带占用提示条），见 leniu/stfservice
-var stfServicePkg = {version: '2.6.0-leniu.2'}
+var stfServicePkg = {version: '2.6.0-leniu.3'}
 
 export default syrup.serial()
   .dependency(adbSyrup)
